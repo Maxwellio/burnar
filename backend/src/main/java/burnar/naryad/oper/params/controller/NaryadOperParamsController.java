@@ -2,6 +2,8 @@ package burnar.naryad.oper.params.controller;
 
 import burnar.naryad.oper.params.dto.NaryadAlgorithmDto;
 import burnar.naryad.oper.params.dto.NaryadCalcResultDto;
+import burnar.naryad.oper.params.dto.NaryadFactHoursDto;
+import burnar.naryad.oper.params.dto.NaryadNormHoursDto;
 import burnar.naryad.oper.params.dto.NaryadOperParamDto;
 import burnar.naryad.oper.params.dto.NaryadOperParamSaveDto;
 import burnar.naryad.oper.params.dto.NaryadOperParamValueRequest;
@@ -60,6 +62,15 @@ public class NaryadOperParamsController {
         return naryadOperCalcService.calcZadanie(id, nodeId);
     }
 
+    @PutMapping("/{id:\\d+}/zadanie/{nodeId:\\d+}/norm")
+    public NaryadNormHoursDto saveExperimentalNorm(
+            @PathVariable int id,
+            @PathVariable long nodeId,
+            @RequestBody(required = false) NaryadOperParamValueRequest request) {
+        return naryadOperCalcService.saveExperimentalNorm(
+                id, nodeId, request == null ? null : request.getValue());
+    }
+
     @PutMapping("/{id:\\d+}/zadanie/{nodeId:\\d+}/params/{parcode:\\d+}")
     public NaryadOperParamSaveDto saveZadanieParam(
             @PathVariable int id,
@@ -85,6 +96,15 @@ public class NaryadOperParamsController {
     @PostMapping("/{id:\\d+}/vipolnenie/{nodeId:\\d+}/calc")
     public NaryadCalcResultDto calcVipolnenie(@PathVariable int id, @PathVariable long nodeId) {
         return naryadOperCalcService.calcVipolnenie(id, nodeId);
+    }
+
+    @PutMapping("/{id:\\d+}/vipolnenie/{nodeId:\\d+}/fact")
+    public NaryadFactHoursDto saveVipolnenieFact(
+            @PathVariable int id,
+            @PathVariable long nodeId,
+            @RequestBody(required = false) NaryadOperParamValueRequest request) {
+        return naryadOperCalcService.saveVipolnenieFact(
+                id, nodeId, request == null ? null : request.getValue());
     }
 
     @PutMapping("/{id:\\d+}/vipolnenie/{nodeId:\\d+}/params/{parcode:\\d+}")
