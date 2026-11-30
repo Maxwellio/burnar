@@ -9,7 +9,7 @@ import { paramColumnDefs, paramRowNumber } from '../actions/params/paramColumns.
 import { ParamValueCell } from '../actions/params/operParamColumns.jsx'
 import { workFieldValue } from '../actions/calc/workPatches.js'
 import { HoursValueCell } from './HoursValueCell.jsx'
-import { canEditExperimentalNorm, canEditFact } from './gridEditRules.js'
+import { canEditExperimentalNorm, canEditFact, factSavePatch } from './gridEditRules.js'
 import { useNaryadWorkspace } from './NaryadWorkspaceContext.jsx'
 import {
   naryadCorrelationIconName,
@@ -178,7 +178,7 @@ function FactCell({ row, getValue }) {
       label="Факт"
       persist={(next) => saveVipolnenieFact(ctx.naryadId, row.original.id, next)}
       onSaved={(result) => {
-        ctx.workValues.apply([{ id: result?.id ?? row.original.id, fact: result?.fact ?? '' }])
+        ctx.workValues.apply([factSavePatch(row.original.id, result)])
         ctx.refreshTotals()
       }}
     />

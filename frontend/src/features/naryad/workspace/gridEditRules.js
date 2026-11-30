@@ -14,6 +14,18 @@ export function canEditFact(node, closed) {
   return type != null && type !== 81
 }
 
+/**
+ * Ответ сохранения факта. n2 есть только когда сработало правило factkorr,
+ * и тогда ячейка нормы на объём тоже обновляется.
+ */
+export function factSavePatch(id, result) {
+  const patch = { id: result?.id ?? id, fact: result?.fact ?? '' }
+  if (result != null && Object.prototype.hasOwnProperty.call(result, 'n2')) {
+    patch.n2 = result.n2 ?? ''
+  }
+  return patch
+}
+
 /** Н.в. на объём в задании: только открытая экспериментальная работа (тип 82). */
 export function canEditExperimentalNorm(node, closed) {
   if (closed === true || node == null) return false

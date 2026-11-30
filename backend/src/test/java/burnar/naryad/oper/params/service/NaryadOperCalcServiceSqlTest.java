@@ -27,4 +27,19 @@ class NaryadOperCalcServiceSqlTest {
         assertEquals(true, write.contains("zad_key = :nodeId"));
         assertEquals(true, write.contains("prnum = 2"));
     }
+
+    @Test
+    void correlationReadsFactkorrAndWritesOnlyTheVolumeNorm() {
+        String rule = NaryadOperCalcService.READ_FACTKORR_SQL;
+        String hours = NaryadOperCalcService.READ_VIP_HOURS_SQL;
+        String volume = NaryadOperCalcService.UPDATE_VIP_VOLUME_NORM_SQL;
+        assertEquals(true, rule.contains("burnar.factkorr"));
+        assertEquals(true, rule.contains("idlife = :idlife"));
+        assertEquals(true, hours.contains("prnum = 1"));
+        assertEquals(true, hours.contains("prnum = 2"));
+        assertEquals(true, hours.contains("AS fact"));
+        assertEquals(true, volume.contains("SET norma = :minutes"));
+        assertEquals(true, volume.contains("vip_key = :nodeId AND prnum = 2"));
+        assertEquals(false, volume.contains("prnum = 1"));
+    }
 }

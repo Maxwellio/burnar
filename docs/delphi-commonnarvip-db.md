@@ -57,7 +57,7 @@ burnar.spr_eks (id, parent_id, name, name_short)       справочник ЭК
 | `burnar.vipolnenie_period` | периоды выполнения работ | `qrNarVip` (`period_nm` = `nm (dd.mm.yyyy - dd.mm.yyyy)`); `qrITOGtable` (LEFT JOIN); правится формой `formListPeriod` | **есть** (`vipolnenie_period.txt` + 3 триггера) |
 | `burnar.defnarvip` | описатель фактической части | `qrClosed` (`select closed`); `update ... set closed = 1` в `actCloseNarVip`; `closed = 0` в `actOpenNarVip` | **есть** (`defnarvip.txt` + 2 триггера) |
 | `burnar.defnar` | общий описатель наряда | косвенно | **есть** (`defnar.txt`) |
-| `burnar.factkorr` | **правила корреляции факт↔норма**: `idlife` → `operlifeid`, поля `norma` и `fact` содержат текст Паскаль-выражений с переменными `oldnorma`, `oldfact`, `newfact`, `result` | `qrfactkorr` (при каждом вводе факта); `qrNarVip` — признак `kor` (есть ли правило) | **нет** |
+| `burnar.factkorr` | **правила корреляции факт↔норма**: `idlife` → `operlifeid`, поля `norma` и `fact` содержат текст Паскаль-выражений с переменными `oldnorma`, `oldfact`, `newfact`, `result` | `qrfactkorr` (при каждом вводе факта); `qrNarVip` — признак `kor` (есть ли правило) | **есть** (`factkorr.txt`) |
 | `burnar.zndefnarvipatrib` | сквозные параметры выполнения | `qrParamV` — признак `isSkv` (коды цветов `14811101` / `11777023`) | **нет** |
 | `burnar.ZNREPPARSV` | значения параметров отчётности по периоду (`period_key`, `parcode`, `repid`, `val`) | `qrITOGtable` — «Ремонт Н.В.» / «Ремонт Факт.» при `parcode = 2683`, `repid = 1` | **нет** |
 | `burnar.ot_params`, `burnar.do_params` | наборы `parcode` для интервалов | `qrNarVip` | **нет** |
@@ -197,7 +197,7 @@ burnar.spr_eks (id, parent_id, name, name_short)       справочник ЭК
 - [ ] `burnar.vipolnenie_ist`
 - [ ] `burnar.vipolnenie_anynm`
 - [ ] `burnar.vipolnenie_stroka`
-- [ ] `burnar.factkorr` — **приоритет**: без неё не воспроизвести ввод факта
+- [x] `burnar.factkorr` — DDL есть; веб считает три формулы столбца `norma` при вводе факта и после расчёта выполнения
 - [ ] `burnar.zndefnarvipatrib`
 - [ ] `burnar.ZNREPPARSV` — нужна для панели итогов
 - [ ] `burnar.ot_params`, `burnar.do_params`
@@ -244,12 +244,11 @@ burnar.spr_eks (id, parent_id, name, name_short)       справочник ЭК
 
 ## 9. Замечания к схеме
 
-1. **`burnar.factkorr` — это исполняемый код в данных.** Поля `norma` и `fact` содержат текст
-   Паскаль-выражений, который Delphi исполняет через `TPasCalc` с предустановленными переменными
-   `oldnorma`, `oldfact`, `newfact` и результатом в `result`. При выгрузке таблицы обязательно
-   сохранить **сами значения строк**, а не только DDL — иначе логику расчёта факта восстановить
-   не получится. Для веба это надо либо перенести в серверную процедуру, либо описать
-   декларативно.
+1. **`burnar.factkorr` хранит короткие формулы, не произвольный Паскаль.** Delphi исполняет
+   их через `TPasCalc` (`oldnorma`, `oldfact`, `newfact`, результат в `result`). В данных
+   столбец `fact` всегда `result:=newfact`. Столбец `norma` — то же самое, кроме потолка по
+   текущей норме и потолка 0,5 часа. Веб считает эти три формулы при вводе факта и после
+   расчёта выполнения. Незнакомый текст сохранение отклоняет.
 2. **Норма и факт хранятся в минутах.** Чтение — `round(norma/60, 2)` и `round(fact/60, 2)`,
    запись — деление на `kf` из `MainUnit.SetMainCalcSetting`.
 3. **`SaveFact` пишет `fact` без фильтра по `prnum`**, а `SaveNormaAndFact` — тоже без фильтра
