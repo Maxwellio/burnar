@@ -39,6 +39,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(new AntPathRequestMatcher("/api/login", "POST")).permitAll()
+                .requestMatchers(new AntPathRequestMatcher("/api/password-reset", "POST")).permitAll()
                 .requestMatchers(new AntPathRequestMatcher("/api/current-user", "GET")).permitAll()
                 .requestMatchers(new AntPathRequestMatcher("/api/health")).permitAll()
                 .requestMatchers(new AntPathRequestMatcher("/api/org-units")).hasRole("ADMIN")

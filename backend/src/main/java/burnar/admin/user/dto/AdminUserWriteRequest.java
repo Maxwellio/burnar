@@ -16,6 +16,7 @@ public class AdminUserWriteRequest {
     private String oraName;
     private String password;
     private Boolean active;
+    private Boolean firstLogin;
     private String note;
     private String dtEnter;
     private String dtOut;
@@ -90,6 +91,14 @@ public class AdminUserWriteRequest {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Boolean getFirstLogin() {
+        return firstLogin;
+    }
+
+    public void setFirstLogin(Boolean firstLogin) {
+        this.firstLogin = firstLogin;
     }
 
     public String getNote() {

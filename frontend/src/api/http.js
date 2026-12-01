@@ -15,7 +15,7 @@ export async function request(path, options = {}) {
     ...rest,
   })
   // /current-user сам обрабатывает 401 (null в AuthContext); иначе цикл редиректов на /login
-  if (res.status === 401 && path !== '/login' && path !== '/current-user') {
+  if (res.status === 401 && path !== '/login' && path !== '/current-user' && path !== '/password-reset') {
     window.location.replace('/login')
     throw new Error('Session expired')
   }

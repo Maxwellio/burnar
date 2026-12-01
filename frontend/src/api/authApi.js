@@ -56,3 +56,27 @@ export async function changePassword(oldPassword, newPassword) {
 
   return res.json()
 }
+
+export async function resetPassword(token, newPassword) {
+  const res = await request('/password-reset', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ token, newPassword }),
+  })
+
+  if (!res.ok) {
+    let message = `Не удалось сохранить пароль (${res.status})`
+    try {
+      const data = await res.json()
+      if (data?.error) message = data.error
+    } catch {
+      // тело не JSON — остаётся сообщение со статусом
+    }
+    throw new Error(message)
+  }
+
+  return res.json()
+}
