@@ -4,7 +4,6 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import DateRange from '@mui/icons-material/DateRange'
@@ -21,6 +20,7 @@ import {
   fetchVipolneniePeriods,
   updateVipolneniePeriod,
 } from '../../../../api/naryadyApi.js'
+import ClosableDialogTitle from '../../../../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../../../../components/DraggableDialog'
 import { useConfirm } from '../../../../context/ConfirmContext.jsx'
 import { COLUMN_SIZING_KEYS, naryadCompactTableSx } from '../../naryadPageLayout.js'
@@ -102,9 +102,9 @@ function PeriodEditDialog({ open, naryadId, period, onClose, onSaved }) {
 
   return (
     <DraggableDialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>
+      <ClosableDialogTitle onClose={saving ? undefined : onClose}>
         {editing ? 'Редактирование существующего периода' : 'Добавление нового периода'}
-      </DialogTitle>
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
@@ -202,7 +202,7 @@ function PeriodsDialog({ open, naryadId, readOnly, onClose }) {
         fullWidth
         PaperProps={{ sx: { height: '30vh' } }}
       >
-        <DialogTitle>Настройка периодов выполнения работ</DialogTitle>
+        <ClosableDialogTitle onClose={onClose}>Настройка периодов выполнения работ</ClosableDialogTitle>
         <DialogContent
           sx={{
             display: 'flex',

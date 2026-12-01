@@ -3,7 +3,6 @@ import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
 import EventAvailable from '@mui/icons-material/EventAvailable'
 import { LocalizationProvider } from '@mui/x-date-pickers'
@@ -16,6 +15,7 @@ import {
   fetchVipolnenieBegoperdate,
   setVipolnenieBegoperdate,
 } from '../../../../api/naryadyApi.js'
+import ClosableDialogTitle from '../../../../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../../../../components/DraggableDialog'
 import ActionButton from '../../workspace/ActionButton.jsx'
 import { useNaryadWorkspace } from '../../workspace/NaryadWorkspaceContext.jsx'
@@ -55,7 +55,9 @@ function FactDateDialog({ open, value, pending, onClose, onConfirm }) {
 
   return (
     <DraggableDialog open={open} onClose={pending ? undefined : onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{FACT_DATE_DIALOG_TITLE}</DialogTitle>
+      <ClosableDialogTitle onClose={pending ? undefined : onClose}>
+        {FACT_DATE_DIALOG_TITLE}
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack spacing={1.5} sx={{ pt: 1 }}>
           <LocalizationProvider

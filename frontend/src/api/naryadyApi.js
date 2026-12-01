@@ -257,6 +257,24 @@ export function fetchVipolnenieBegoperdate(id, nodeId) {
   return requestAction(`/naryady/${id}/vipolnenie/nodes/${nodeId}/begoperdate`)
 }
 
+/** Факт выполнения в часах. null очищает. Ответ — { id, fact } как в дереве. */
+export function saveVipolnenieFact(id, nodeId, value) {
+  return requestAction(`/naryady/${id}/vipolnenie/${nodeId}/fact`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value }),
+  })
+}
+
+/** Норма на объём экспериментальной работы, в часах. null очищает. */
+export function saveZadanieExperimentalNorm(id, nodeId, value) {
+  return requestAction(`/naryady/${id}/zadanie/${nodeId}/norm`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value }),
+  })
+}
+
 /** Ручная дата начала. Ответ — текст колонки дерева. */
 export function setVipolnenieBegoperdate(id, nodeId, begoperdate) {
   return requestAction(`/naryady/${id}/vipolnenie/nodes/${nodeId}/begoperdate`, {

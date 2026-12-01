@@ -3,7 +3,6 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
@@ -21,6 +20,7 @@ import { ru } from 'date-fns/locale'
 import { AxiosProvider, BaseTreeTable } from 'mainComponent'
 import { insertNaryadCatalog } from '../api/naryadyApi.js'
 import { fetchTematicRazdel } from '../api/tematicRazdelsApi.js'
+import ClosableDialogTitle from '../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../components/DraggableDialog'
 import { useAlert, useChoose } from '../context/ConfirmContext.jsx'
 import {
@@ -288,7 +288,7 @@ export default function CatalogDialog({
       fullWidth
       PaperProps={{ sx: { height: '80vh' } }}
     >
-      <DialogTitle>Каталог</DialogTitle>
+      <ClosableDialogTitle onClose={onClose}>Каталог</ClosableDialogTitle>
       <DialogContent
         dividers
         sx={{

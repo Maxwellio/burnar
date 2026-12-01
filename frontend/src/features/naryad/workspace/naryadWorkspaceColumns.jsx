@@ -4,9 +4,12 @@ import Tooltip from '@mui/material/Tooltip'
 import Add from '@mui/icons-material/Add'
 import Remove from '@mui/icons-material/Remove'
 import { Bell, Calculator, FolderTree, Link2, SquareArrowOutUpRight, TriangleAlert } from 'lucide-react'
+import { saveVipolnenieFact, saveZadanieExperimentalNorm } from '../../../api/naryadyApi.js'
 import { paramColumnDefs, paramRowNumber } from '../actions/params/paramColumns.js'
 import { ParamValueCell } from '../actions/params/operParamColumns.jsx'
 import { workFieldValue } from '../actions/calc/workPatches.js'
+import { HoursValueCell } from './HoursValueCell.jsx'
+import { canEditExperimentalNorm, canEditFact, factSavePatch } from './gridEditRules.js'
 import { useNaryadWorkspace } from './NaryadWorkspaceContext.jsx'
 import {
   naryadCorrelationIconName,
@@ -165,6 +168,40 @@ function overrideCell(field) {
   }
 }
 
+function FactCell({ row, getValue }) {
+  const ctx = useNaryadWorkspace()
+  const value = useWorkField(row, 'fact', getValue)
+  if (!canEditFact(row.original, ctx.closed)) return value
+  return (
+    <HoursValueCell
+      value={value}
+      label="Факт"
+      persist={(next) => saveVipolnenieFact(ctx.naryadId, row.original.id, next)}
+      onSaved={(result) => {
+        ctx.workValues.apply([factSavePatch(row.original.id, result)])
+        ctx.refreshTotals()
+      }}
+    />
+  )
+}
+
+function ExperimentalNormCell({ row, getValue }) {
+  const ctx = useNaryadWorkspace()
+  const value = useWorkField(row, 'n2', getValue)
+  if (!canEditExperimentalNorm(row.original, ctx.closed)) return value
+  return (
+    <HoursValueCell
+      value={value}
+      label="Н.в. на объём"
+      persist={(next) => saveZadanieExperimentalNorm(ctx.naryadId, row.original.id, next)}
+      onSaved={(result) => {
+        ctx.workValues.apply([{ id: result?.id ?? row.original.id, n2: result?.n2 ?? '' }])
+        ctx.refreshTotals()
+      }}
+    />
+  )
+}
+
 function col(prefix, accessorKey, header, size, extra = {}) {
   return {
     id: `${prefix}_${accessorKey}`,
@@ -260,7 +297,7 @@ function makePlanTreeColumns(prefix, { vipMarks = false } = {}) {
     group(prefix, 'norm', 'Норма времени', [
       col(prefix, 'n1', 'на ед. измер.', 90, { cell: overrideCell('n1') }),
       col(prefix, 'n2', 'на объём раб.', vipMarks ? 150 : 110, {
-        cell: vipMarks ? VipNormVolumeCell : overrideCell('n2'),
+        cell: vipMarks ? VipNormVolumeCell : ExperimentalNormCell,
       }),
     ]),
   ]
@@ -291,7 +328,7 @@ export const naryadZadanieColumns = [
 /** Как у задания, плюс «Факт» сразу после нормы времени и перед «Период». */
 export const naryadVipolnenieColumns = [
   ...makePlanTreeColumns('vip', { vipMarks: true }),
-  col('vip', 'fact', 'Факт', 70),
+  col('vip', 'fact', 'Факт', 70, { cell: FactCell }),
   // col('vip', 'tipbur', 'ЭКС', 80),
   col('vip', 'period_nm', 'Период', 180),
 ]

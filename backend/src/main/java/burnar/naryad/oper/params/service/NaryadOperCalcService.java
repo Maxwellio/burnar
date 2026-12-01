@@ -4,6 +4,8 @@ import burnar.naryad.list.service.NaryadListService;
 import burnar.naryad.oper.params.dto.NaryadCalcDateDto;
 import burnar.naryad.oper.params.dto.NaryadCalcNodeDto;
 import burnar.naryad.oper.params.dto.NaryadCalcResultDto;
+import burnar.naryad.oper.params.dto.NaryadFactHoursDto;
+import burnar.naryad.oper.params.dto.NaryadNormHoursDto;
 import burnar.naryad.oper.params.dto.NaryadOperParamSaveDto;
 import burnar.naryad.shared.dto.NaryadSkvValueDto;
 import burnar.naryad.shared.service.NaryadOperCalc;
@@ -34,8 +36,8 @@ import java.util.Map;
  * OUT-параметры читаются через {@code set_config} внутри транзакции:
  * драйвер JDBC не всегда отдаёт их из CALL.
  *
- * Корреляция факта ({@code burnar.factkorr}) здесь не считается: ввод факта
- * в вебе ещё не сделан, скрипт Delphi выполняет у себя.
+ * Корреляция факта читает {@code burnar.factkorr} и переписывает норму на объём.
+ * Столбец {@code fact} в таблице всегда оставляет введённый факт.
  */
 @Service
 public class NaryadOperCalcService {
@@ -76,6 +78,33 @@ public class NaryadOperCalcService {
                     + "WHERE narkey = :narkey "
                     + "  AND os_user IS NOT DISTINCT FROM current_setting('userenv.os_user', true)";
 
+    static final String UPDATE_FACT_SQL =
+            "UPDATE burnar.vipolnenie_norm SET fact = :minutes WHERE vip_key = :nodeId";
+
+    static final String READ_NORM_SQL =
+            "SELECT norma FROM burnar.zadanie_norm "
+                    + "WHERE zad_key = :nodeId AND prnum = 2 FOR UPDATE";
+
+    static final String UPDATE_NORM_SQL =
+            "UPDATE burnar.zadanie_norm SET norma = :minutes "
+                    + "WHERE zad_key = :nodeId AND prnum = 2";
+
+    static final String READ_FACTKORR_SQL =
+            "SELECT norma, fact FROM burnar.factkorr WHERE idlife = :idlife";
+
+    static final String READ_VIP_HOURS_SQL =
+            "SELECT "
+                    + "(SELECT y.norma FROM burnar.vipolnenie_norm y "
+                    + " WHERE y.vip_key = :nodeId AND y.prnum = 1) AS n1, "
+                    + "(SELECT y.norma FROM burnar.vipolnenie_norm y "
+                    + " WHERE y.vip_key = :nodeId AND y.prnum = 2) AS n2, "
+                    + "(SELECT y.fact FROM burnar.vipolnenie_norm y "
+                    + " WHERE y.vip_key = :nodeId AND y.prnum = 2) AS fact";
+
+    static final String UPDATE_VIP_VOLUME_NORM_SQL =
+            "UPDATE burnar.vipolnenie_norm SET norma = :minutes "
+                    + "WHERE vip_key = :nodeId AND prnum = 2";
+
     private static final String DELETE_DATES_SQL =
             "DELETE FROM burnar.tkeydate "
                     + "WHERE narkey = :narkey "
@@ -113,6 +142,59 @@ public class NaryadOperCalcService {
     public NaryadOperParamSaveDto saveVipolnenieParam(
             int naryadId, long nodeId, long parcode, BigDecimal value) {
         return saveParam(naryadId, nodeId, parcode, value, VIPOLNENIE);
+    }
+
+    /**
+     * Часы пишутся во все строки {@code vipolnenie_norm} узла.
+     * Если для {@code operlifeid} есть {@code factkorr}, норма на объём
+     * пересчитывается по столбцу {@code norma} и пишется в {@code prnum = 2}.
+     */
+    @Transactional
+    public NaryadFactHoursDto saveVipolnenieFact(int naryadId, long nodeId, BigDecimal hours) {
+        naryadListService.findHeader(naryadId);
+        boolean closed = readClosed(VIPOLNENIE.descriptorSql, naryadId);
+        OperRow oper = readOper(VIPOLNENIE.operSql, naryadId, nodeId);
+        String refusal = NaryadOperCalc.factRefusal(closed, isLocked(oper.locked), oper.operlifetype);
+        if (refusal != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, refusal);
+        }
+        FactRule rule = readFactRule(oper.operlifeid);
+        BigDecimal volumeHours = null;
+        if (rule != null) {
+            volumeHours = correlatedVolume(rule, oper.operlifetype, readVipHours(nodeId), hours, null);
+        }
+        BigDecimal minutes = minutesOf(hours);
+        if (writeFact(nodeId, minutes) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, NaryadOperCalc.NORM_NOT_FOUND);
+        }
+        BigDecimal shownVolume = writeVolume(nodeId, volumeHours);
+        return new NaryadFactHoursDto(nodeId, NaryadOperCalc.minutesToHours(minutes), shownVolume);
+    }
+
+    /** Ручная норма на объём экспериментальной работы: {@code zadanie_norm.prnum = 2}. */
+    @Transactional
+    public NaryadNormHoursDto saveExperimentalNorm(int naryadId, long nodeId, BigDecimal hours) {
+        naryadListService.findHeader(naryadId);
+        boolean closed = readClosed(ZADANIE.descriptorSql, naryadId);
+        OperRow oper = readOper(ZADANIE.operSql, naryadId, nodeId);
+        String refusal = NaryadOperCalc.experimentalNormRefusal(closed, oper.operlifetype);
+        if (refusal != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, refusal);
+        }
+        BigDecimal minutes = minutesOf(hours);
+        BigDecimal current = readNorm(nodeId);
+        if (NaryadOperCalc.sameMinutes(current, minutes)) {
+            return new NaryadNormHoursDto(nodeId, NaryadOperCalc.minutesToHours(current));
+        }
+        int updated = jdbc.update(
+                UPDATE_NORM_SQL,
+                new MapSqlParameterSource()
+                        .addValue("nodeId", nodeId)
+                        .addValue("minutes", minutes, Types.NUMERIC));
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, NaryadOperCalc.NORM_NOT_FOUND);
+        }
+        return new NaryadNormHoursDto(nodeId, NaryadOperCalc.minutesToHours(minutes));
     }
 
     /**
@@ -176,7 +258,11 @@ public class NaryadOperCalcService {
             jdbc.getJdbcTemplate().execute(part.nextDateSql);
             List<NaryadCalcDateDto> dates = readDates(naryadId);
             jdbc.update(DELETE_DATES_SQL, new MapSqlParameterSource("narkey", naryadId));
-            return new NaryadCalcResultDto(false, nodeFrom(nodeId, outs), dates);
+            NaryadCalcNodeDto node = nodeFrom(nodeId, outs);
+            if (part == VIPOLNENIE) {
+                node = correlateCalculated(node, oper);
+            }
+            return new NaryadCalcResultDto(false, node, dates);
         } catch (DataAccessException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, NaryadProcedureMessages.from(ex));
         }
@@ -229,6 +315,116 @@ public class NaryadOperCalcService {
             codes.add(option.getId());
         }
         return codes;
+    }
+
+    private BigDecimal minutesOf(BigDecimal hours) {
+        try {
+            return NaryadOperCalc.hoursToMinutes(hours);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
+    /**
+     * После расчёта выполнения, если факт уже задан и норма на объём посчитана,
+     * Delphi снова проводит её через {@code factkorr}.
+     */
+    private NaryadCalcNodeDto correlateCalculated(NaryadCalcNodeDto node, OperRow oper) {
+        if (node.getN2() == null) {
+            return node;
+        }
+        FactRule rule = readFactRule(oper.operlifeid);
+        if (rule == null) {
+            return node;
+        }
+        VipHours stored = readVipHours(node.getId());
+        if (stored.fact == null) {
+            return node;
+        }
+        BigDecimal newFact = NaryadOperCalc.minutesToHours(stored.fact);
+        BigDecimal shown = writeVolume(
+                node.getId(),
+                correlatedVolume(rule, oper.operlifetype, stored, newFact, node));
+        if (shown == null) {
+            return node.withCorrelation(node.getN2(), newFact);
+        }
+        return node.withCorrelation(shown, newFact);
+    }
+
+    private BigDecimal correlatedVolume(
+            FactRule rule, Integer type, VipHours stored, BigDecimal newFact, NaryadCalcNodeDto calculated) {
+        try {
+            NaryadOperCalc.correlatedFact(rule.fact, newFact);
+            BigDecimal unit = calculated != null && calculated.getN1() != null
+                    ? calculated.getN1()
+                    : NaryadOperCalc.minutesToHours(stored.n1);
+            BigDecimal volume = calculated != null && calculated.getN2() != null
+                    ? calculated.getN2()
+                    : NaryadOperCalc.minutesToHours(stored.n2);
+            return NaryadOperCalc.correlatedNorm(
+                    rule.norma,
+                    NaryadOperCalc.correlationBase(type, unit, volume),
+                    newFact);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage());
+        }
+    }
+
+    private int writeFact(long nodeId, BigDecimal minutes) {
+        return jdbc.update(
+                UPDATE_FACT_SQL,
+                new MapSqlParameterSource()
+                        .addValue("nodeId", nodeId)
+                        .addValue("minutes", minutes, Types.NUMERIC));
+    }
+
+    /** Часы, как их покажет дерево после {@code round(минуты / 60, 2)}. null — норму не пишем. */
+    private BigDecimal writeVolume(long nodeId, BigDecimal volumeHours) {
+        if (volumeHours == null) {
+            return null;
+        }
+        BigDecimal minutes = minutesOf(volumeHours);
+        int updated = jdbc.update(
+                UPDATE_VIP_VOLUME_NORM_SQL,
+                new MapSqlParameterSource()
+                        .addValue("nodeId", nodeId)
+                        .addValue("minutes", minutes, Types.NUMERIC));
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, NaryadOperCalc.NORM_NOT_FOUND);
+        }
+        return NaryadOperCalc.minutesToHours(minutes);
+    }
+
+    private FactRule readFactRule(Integer operlifeid) {
+        if (operlifeid == null) {
+            return null;
+        }
+        List<FactRule> rows = jdbc.query(
+                READ_FACTKORR_SQL,
+                new MapSqlParameterSource("idlife", operlifeid),
+                (rs, rowNum) -> new FactRule(rs.getString("norma"), rs.getString("fact")));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private VipHours readVipHours(long nodeId) {
+        return jdbc.queryForObject(
+                READ_VIP_HOURS_SQL,
+                new MapSqlParameterSource("nodeId", nodeId),
+                (rs, rowNum) -> new VipHours(
+                        rs.getBigDecimal("n1"),
+                        rs.getBigDecimal("n2"),
+                        rs.getBigDecimal("fact")));
+    }
+
+    private BigDecimal readNorm(long nodeId) {
+        List<BigDecimal> rows = jdbc.query(
+                READ_NORM_SQL,
+                new MapSqlParameterSource("nodeId", nodeId),
+                (rs, rowNum) -> rs.getBigDecimal("norma"));
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, NaryadOperCalc.NORM_NOT_FOUND);
+        }
+        return rows.get(0);
     }
 
     private boolean readClosed(String sql, int naryadId) {
@@ -345,6 +541,28 @@ public class NaryadOperCalcService {
     private static Long getLong(ResultSet rs, String column) throws SQLException {
         long value = rs.getLong(column);
         return rs.wasNull() ? null : value;
+    }
+
+    private static final class FactRule {
+        final String norma;
+        final String fact;
+
+        FactRule(String norma, String fact) {
+            this.norma = norma;
+            this.fact = fact;
+        }
+    }
+
+    private static final class VipHours {
+        final BigDecimal n1;
+        final BigDecimal n2;
+        final BigDecimal fact;
+
+        VipHours(BigDecimal n1, BigDecimal n2, BigDecimal fact) {
+            this.n1 = n1;
+            this.n2 = n2;
+            this.fact = fact;
+        }
     }
 
     private static final class OperRow {

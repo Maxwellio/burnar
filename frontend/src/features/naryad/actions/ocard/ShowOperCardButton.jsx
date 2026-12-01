@@ -3,11 +3,11 @@ import FilePresent from '@mui/icons-material/FilePresent'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Link from '@mui/material/Link'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import { fetchNaryadOcards } from '../../../../api/naryadyApi.js'
+import ClosableDialogTitle from '../../../../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../../../../components/DraggableDialog.jsx'
 import ActionButton from '../../workspace/ActionButton.jsx'
 import { detailNodeId } from '../../workspace/naryadWorkspaceData.js'
@@ -70,7 +70,7 @@ export default function ShowOperCardButton() {
         }}
       />
       <DraggableDialog open={files != null} onClose={() => setFiles(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>{OPER_CARD_TITLE}</DialogTitle>
+        <ClosableDialogTitle onClose={() => setFiles(null)}>{OPER_CARD_TITLE}</ClosableDialogTitle>
         <DialogContent dividers>
           <List dense disablePadding>
             {(files ?? []).map((file) => (

@@ -18,15 +18,26 @@ public class NaryadCalcNodeDto {
     private final String istnorm;
     private final BigDecimal ot;
     private final BigDecimal do_;
+    private final BigDecimal fact;
 
     public NaryadCalcNodeDto(
             Long id, BigDecimal n1, BigDecimal n2, String istnorm, BigDecimal ot, BigDecimal do_) {
+        this(id, n1, n2, istnorm, ot, do_, null);
+    }
+
+    public NaryadCalcNodeDto(
+            Long id, BigDecimal n1, BigDecimal n2, String istnorm, BigDecimal ot, BigDecimal do_, BigDecimal fact) {
         this.id = id;
         this.n1 = n1;
         this.n2 = n2;
         this.istnorm = istnorm;
         this.ot = ot;
         this.do_ = do_;
+        this.fact = fact;
+    }
+
+    public NaryadCalcNodeDto withCorrelation(BigDecimal volumeHours, BigDecimal factHours) {
+        return new NaryadCalcNodeDto(id, n1, volumeHours, istnorm, ot, do_, factHours);
     }
 
     public Long getId() {
@@ -52,5 +63,9 @@ public class NaryadCalcNodeDto {
     @JsonProperty("do_")
     public BigDecimal getDo_() {
         return do_;
+    }
+
+    public BigDecimal getFact() {
+        return fact;
     }
 }

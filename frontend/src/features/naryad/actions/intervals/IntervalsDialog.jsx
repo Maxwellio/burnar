@@ -3,11 +3,11 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Timeline from '@mui/icons-material/Timeline'
 import { AxiosProvider, BaseTable } from 'mainComponent'
+import ClosableDialogTitle from '../../../../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../../../../components/DraggableDialog'
 import { COLUMN_SIZING_KEYS, naryadCompactTableSx } from '../../naryadPageLayout.js'
 import ActionButton from '../../workspace/ActionButton.jsx'
@@ -101,7 +101,7 @@ function IntervalsDialog({ open, naryadId, onClose }) {
       fullWidth
       PaperProps={{ sx: { height: '70vh' } }}
     >
-      <DialogTitle>{INTERVALS_DIALOG_TITLE}</DialogTitle>
+      <ClosableDialogTitle onClose={onClose}>{INTERVALS_DIALOG_TITLE}</ClosableDialogTitle>
       <DialogContent
         sx={{
           display: 'flex',

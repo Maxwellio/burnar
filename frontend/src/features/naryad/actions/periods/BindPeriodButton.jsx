@@ -2,11 +2,11 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import EventAvailable from '@mui/icons-material/EventAvailable'
 import { bindVipolneniePeriod, fetchVipolneniePeriods } from '../../../../api/naryadyApi.js'
+import ClosableDialogTitle from '../../../../components/ClosableDialogTitle.jsx'
 import DraggableDialog from '../../../../components/DraggableDialog'
 import ActionButton from '../../workspace/ActionButton.jsx'
 import { useNaryadWorkspace } from '../../workspace/NaryadWorkspaceContext.jsx'
@@ -24,7 +24,7 @@ function BindPeriodDialog({ open, periods, onClose, onConfirm, pending }) {
 
   return (
     <DraggableDialog open={open} onClose={pending ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Выберите период</DialogTitle>
+      <ClosableDialogTitle onClose={pending ? undefined : onClose}>Выберите период</ClosableDialogTitle>
       <DialogContent>
         <TextField
           select
