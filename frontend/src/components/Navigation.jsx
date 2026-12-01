@@ -10,21 +10,25 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import MenuIcon from '@mui/icons-material/Menu'
+import VpnKey from '@mui/icons-material/VpnKey'
 import { useAuth } from '../context/AuthContext.jsx'
+import { changePassword } from '../api/authApi.js'
 import { menuItems, logoutMenuItem } from '../config/menuItems.jsx'
 import { hasAnyRole } from '../utils/roles.js'
+import ChangePasswordDialog from './ChangePasswordDialog.jsx'
 
 const DRAWER_WIDTH = 280
 
 /**
  * Слот Navigation: иконка → temporary Drawer.
- * Цвета из theme.palette.sidebar; сверху «Бурение», снизу отдельно «Выход».
+ * Цвета из theme.palette.sidebar; сверху «Бурение», снизу «Сменить пароль», полоса и «Выход».
  */
 export default function Navigation() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [open, setOpen] = useState(false)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   const visibleItems = menuItems.filter((item) =>
     hasAnyRole(user?.roles, item.roles),
@@ -48,6 +52,16 @@ export default function Navigation() {
       // нужен для hard-redirect (401 в http.js) и прямого открытия /login.
       navigate('/login', { replace: true })
     }
+  }
+
+  const handleOpenChangePassword = () => {
+    handleClose()
+    setChangePasswordOpen(true)
+  }
+
+  const handleChangePassword = async ({ currentPassword, newPassword }) => {
+    await changePassword(currentPassword, newPassword)
+    setChangePasswordOpen(false)
   }
 
   const isActive = (path) => {
@@ -133,6 +147,15 @@ export default function Navigation() {
 
         {showLogout && (
           <Box sx={{ mt: 'auto' }}>
+            <List sx={{ py: 1 }}>
+              <ListItemButton onClick={handleOpenChangePassword} sx={itemSx(false)}>
+                <ListItemIcon><VpnKey /></ListItemIcon>
+                <ListItemText
+                  primary="Сменить пароль"
+                  primaryTypographyProps={{ fontSize: '0.95rem' }}
+                />
+              </ListItemButton>
+            </List>
             <Divider sx={{ borderColor: 'sidebar.divider' }} />
             <List sx={{ py: 1 }}>
               <ListItemButton onClick={handleLogout} sx={itemSx(false)}>
@@ -146,6 +169,11 @@ export default function Navigation() {
           </Box>
         )}
       </Drawer>
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        onSubmit={handleChangePassword}
+      />
     </>
   )
 }
