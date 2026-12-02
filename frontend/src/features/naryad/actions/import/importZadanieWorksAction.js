@@ -5,7 +5,6 @@ import { IMPORT_CONFIRM, canImportZadanieWorks } from './importRules.js'
 function importState(ctx, live = false) {
   return {
     closed: live ? ctx.getClosed() : ctx.closed,
-    lockFlags: live ? ctx.getLockFlags() : ctx.lockFlags,
     pending: live ? ctx.mutation.isPending() : ctx.mutation.pending,
   }
 }

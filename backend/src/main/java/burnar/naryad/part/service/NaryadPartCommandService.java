@@ -33,8 +33,6 @@ public class NaryadPartCommandService {
     static final String VIPOLNENIE_ALREADY_EXISTS = "Наряд-выполнение уже создано";
     static final String ZADANIE_NOT_CLOSED = "Наряд-задание не закрыто";
     static final String ZADANIE_HAS_NO_WORKS = "В задании нет работ";
-    static final String VIPOLNENIE_HAS_WORKS = "В выполнении уже есть работы";
-    static final String VIPOLNENIE_HAS_LOCKED = "Импорт недоступен: есть заблокированные работы";
 
     static final String VIPOLNENIE_UNLOCKED_COUNT_SQL =
             "SELECT count(*) FROM burnar.vipolnenie_oper o "
@@ -77,9 +75,6 @@ public class NaryadPartCommandService {
     static final String VIPOLNENIE_LOCKED_COUNT_SQL =
             "SELECT count(*) FROM burnar.vipolnenie_oper o "
                     + "WHERE o.locked = 1 AND o.narkey = :narkey";
-
-    static final String VIPOLNENIE_WORK_COUNT_SQL =
-            "SELECT count(*) FROM burnar.vipolnenie_oper o WHERE o.narkey = :narkey";
 
     static final String ZADANIE_PARENT_SQL =
             "SELECT parent FROM burnar.zadanie_oper WHERE key = :nodeId AND narkey = :naryadId";
@@ -152,7 +147,8 @@ public class NaryadPartCommandService {
 
     /**
      * actImportRabZad. datein = null: процедура берёт defnarvip.begdate.
-     * Непустое или заблокированное выполнение не трогаем — процедура сначала удаляет работы.
+     * Уже существующие работы, в том числе заблокированные, процедура удаляет сама.
+     * Кнопка спрашивает подтверждение до вызова.
      */
     public void importZadanieWorks(int naryadId) {
         NaryadHeaderDto header = naryadListService.findHeader(naryadId);
@@ -161,12 +157,6 @@ public class NaryadPartCommandService {
         }
         if (Boolean.TRUE.equals(header.getVipolnenieClosed())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Naryad part is closed");
-        }
-        if (count(VIPOLNENIE_LOCKED_COUNT_SQL, naryadId) > 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, VIPOLNENIE_HAS_LOCKED);
-        }
-        if (count(VIPOLNENIE_WORK_COUNT_SQL, naryadId) > 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, VIPOLNENIE_HAS_WORKS);
         }
         callZadanieToVipolnenie(naryadId);
     }
