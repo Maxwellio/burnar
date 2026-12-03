@@ -8,6 +8,7 @@ import AdminOnly from './components/AdminOnly.jsx'
 import Home from './pages/Home.jsx'
 import NaryadPage from './features/naryad/NaryadPage.jsx'
 import Login from './pages/Login.jsx'
+import ResetPassword from './pages/ResetPassword.jsx'
 import Reports from './pages/Reports.jsx'
 import Settings from './pages/Settings.jsx'
 import ResponsiblePersons from './pages/ResponsiblePersons.jsx'
@@ -26,6 +27,7 @@ export default function App() {
         <ConfirmProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<ProtectedLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/naryad/:id" element={<NaryadPage />} />

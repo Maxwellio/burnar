@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -11,7 +11,8 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { format } from 'date-fns'
-import { createAdminUser, fetchAdminUser, updateAdminUser } from '../api/adminUsersApi.js'
+import { createAdminUser, createPasswordResetLink, fetchAdminUser, updateAdminUser } from '../api/adminUsersApi.js'
+import { buildResetPasswordLink, canCopyPasswordResetLink, canIssuePasswordReset } from '../auth/passwordResetLink.js'
 import { fetchOrgTree, fetchPositions } from '../api/responsiblePersonsApi.js'
 
 /**
@@ -44,7 +45,12 @@ export default function AdminUserFormPanel({
   const [dtOut, setDtOut] = useState('')
   const [note, setNote] = useState('')
   const [active, setActive] = useState(false)
+  const [firstLogin, setFirstLogin] = useState(false)
   const [usersId, setUsersId] = useState(null)
+  const [resetLink, setResetLink] = useState('')
+  const [resetting, setResetting] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const linkRef = useRef(null)
   const [dateIn, setDateIn] = useState('')
   const [doljId, setDoljId] = useState('')
   const [orgId, setOrgId] = useState('')
@@ -61,7 +67,10 @@ export default function AdminUserFormPanel({
     setDtOut('')
     setNote('')
     setActive(false)
+    setFirstLogin(false)
     setUsersId(null)
+    setResetLink('')
+    setCopied(false)
     setError(null)
     setLoading(false)
     setSaving(false)
@@ -93,6 +102,8 @@ export default function AdminUserFormPanel({
     setLoading(true)
     setError(null)
     setPassword('')
+    setResetLink('')
+    setCopied(false)
     fetchAdminUser(peopleId)
       .then((data) => {
         if (cancelled) return
@@ -105,6 +116,7 @@ export default function AdminUserFormPanel({
         setDtOut(data.dtOut ? String(data.dtOut).slice(0, 10) : '')
         setNote(data.note ?? '')
         setActive(data.active === 1)
+        setFirstLogin(data.isFirstLogin === true)
       })
       .catch((e) => {
         if (cancelled) return
@@ -117,7 +129,10 @@ export default function AdminUserFormPanel({
         setDtOut('')
         setNote('')
         setActive(false)
+        setFirstLogin(false)
         setUsersId(null)
+        setResetLink('')
+        setCopied(false)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -182,7 +197,10 @@ export default function AdminUserFormPanel({
   const handleOraNameChange = (event) => {
     const value = event.target.value
     setOraName(value)
-    if (!value.trim()) setActive(false)
+    if (!value.trim()) {
+      setActive(false)
+      setFirstLogin(false)
+    }
   }
 
   const handleSave = async () => {
@@ -197,6 +215,7 @@ export default function AdminUserFormPanel({
       oraName: oraName.trim(),
       password,
       active: loginFilled ? active : false,
+      firstLogin: loginFilled ? firstLogin : false,
       note,
       dtEnter: dtEnter || null,
       dtOut: dtOut || null,
@@ -222,6 +241,7 @@ export default function AdminUserFormPanel({
         setDtOut(data.dtOut ? String(data.dtOut).slice(0, 10) : '')
         setNote(data.note ?? '')
         setActive(data.active === 1)
+        setFirstLogin(data.isFirstLogin === true)
         setPassword('')
         onSaved?.(peopleId)
       }
@@ -229,6 +249,37 @@ export default function AdminUserFormPanel({
       setError(e instanceof Error ? e.message : 'Ошибка сохранения')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const resetEnabled = canIssuePasswordReset({ isAdding, usersId }) && !disabled
+  const copyEnabled = canCopyPasswordResetLink(resetLink)
+
+  const handleResetLink = async () => {
+    if (!resetEnabled || peopleId == null || resetting) return
+    setResetting(true)
+    setError(null)
+    setCopied(false)
+    try {
+      const data = await createPasswordResetLink(peopleId)
+      setResetLink(buildResetPasswordLink(window.location.origin, data.token))
+    } catch (e) {
+      setResetLink('')
+      setError(e instanceof Error ? e.message : 'Не удалось создать ссылку')
+    } finally {
+      setResetting(false)
+    }
+  }
+
+  const handleCopyLink = async () => {
+    if (!copyEnabled) return
+    try {
+      await navigator.clipboard.writeText(resetLink)
+      setCopied(true)
+    } catch {
+      linkRef.current?.focus()
+      linkRef.current?.select()
+      setError('Не удалось скопировать автоматически. Выделите ссылку и скопируйте её.')
     }
   }
 
@@ -374,7 +425,7 @@ export default function AdminUserFormPanel({
         minRows={2}
       />
 
-      <Box>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -384,6 +435,46 @@ export default function AdminUserFormPanel({
             />
           }
           label="Активен"
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={firstLogin}
+              onChange={(e) => setFirstLogin(e.target.checked)}
+              disabled={activeDisabled}
+            />
+          }
+          label="Первый вход"
+        />
+      </Box>
+
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Button
+          type="button"
+          variant="outlined"
+          disabled={!resetEnabled || resetting}
+          onClick={handleResetLink}
+          sx={{ textTransform: 'none', flexShrink: 0 }}
+        >
+          {resetting ? 'Создание…' : 'Сбросить пароль'}
+        </Button>
+        <Button
+          type="button"
+          variant="outlined"
+          disabled={!copyEnabled}
+          onClick={handleCopyLink}
+          sx={{ textTransform: 'none', flexShrink: 0 }}
+        >
+          {copied ? 'Скопировано' : 'Копировать'}
+        </Button>
+        <TextField
+          size="small"
+          fullWidth
+          value={resetLink}
+          placeholder="Ссылка для сброса пароля"
+          inputRef={linkRef}
+          InputProps={{ readOnly: true }}
+          sx={{ flex: '1 1 100%' }}
         />
       </Box>
 

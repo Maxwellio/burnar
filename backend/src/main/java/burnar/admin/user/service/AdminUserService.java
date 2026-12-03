@@ -59,7 +59,7 @@ public class AdminUserService {
                     + "u.note ";
 
     private static final String DETAIL_SELECT =
-            USER_SELECT + ", p.fioreports, p.fiorodpad ";
+            USER_SELECT + ", p.fioreports, p.fiorodpad, u.is_first_login ";
 
     private static final RowMapper<AdminUserDto> LIST_MAPPER = (rs, rowNum) -> {
         AdminUserDto dto = new AdminUserDto();
@@ -88,6 +88,7 @@ public class AdminUserService {
         dto.setDtEnter(rs.getString("dtenter"));
         dto.setDtOut(rs.getString("dtout"));
         dto.setNote(rs.getString("note"));
+        dto.setFirstLogin((Boolean) rs.getObject("is_first_login"));
         return dto;
     };
 
@@ -255,6 +256,9 @@ public class AdminUserService {
             rethrowAddUserConflict(e);
             throw e;
         }
+        if (req.getFirstLogin() != null) {
+            applyFirstLogin(peopleId, Boolean.TRUE.equals(req.getFirstLogin()));
+        }
     }
 
     private String hashForNewAccount(String password) {
@@ -308,6 +312,26 @@ public class AdminUserService {
             }
             cs.execute();
         }
+    }
+
+    /** Флаг пишется отдельно: сигнатуру add_user не меняем. */
+    private void applyFirstLogin(int peopleId, boolean firstLogin) {
+        List<Integer> ids = jdbc.query(
+                "SELECT users_id FROM burnar.users WHERE people_id = :id",
+                new MapSqlParameterSource("id", peopleId),
+                (rs, rowNum) -> (Integer) rs.getObject("users_id"));
+        if (ids.isEmpty() || ids.get(0) == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Учётная запись не создана");
+        }
+        int usersId = ids.get(0);
+        jdbc.getJdbcTemplate().execute((Connection con) -> {
+            try (CallableStatement cs = con.prepareCall("CALL burnar.set_first_login(?, ?)")) {
+                cs.setInt(1, usersId);
+                cs.setBoolean(2, firstLogin);
+                cs.execute();
+            }
+            return null;
+        });
     }
 
     private static void rethrowAddUserConflict(DataAccessException e) {

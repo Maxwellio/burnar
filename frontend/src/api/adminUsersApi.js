@@ -12,6 +12,7 @@ import { request, requestJson } from './http.js'
  *   fiorodpad: string | null,
  *   oraName: string | null,
  *   active: number | null,
+ *   isFirstLogin: boolean | null,
  *   dtEnter: string | null,
  *   dtOut: string | null,
  *   note: string | null,
@@ -45,6 +46,15 @@ export async function createAdminUser(body) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
+  })
+  await throwIfNotOk(res)
+  return res.json()
+}
+
+export async function createPasswordResetLink(peopleId) {
+  const res = await request(`/admin/users/${peopleId}/password-reset-link`, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
   })
   await throwIfNotOk(res)
   return res.json()

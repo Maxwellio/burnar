@@ -4,6 +4,7 @@ import burnar.admin.user.dto.AdminUserDetailDto;
 import burnar.admin.user.dto.AdminUserDto;
 import burnar.admin.user.dto.AdminUserWriteRequest;
 import burnar.admin.user.service.AdminUserService;
+import burnar.auth.password.PasswordResetService;
 import burnar.common.dto.IdResponse;
 
 import org.springframework.data.domain.Page;
@@ -35,9 +36,11 @@ import java.util.Map;
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final PasswordResetService passwordResetService;
 
-    public AdminUserController(AdminUserService adminUserService) {
+    public AdminUserController(AdminUserService adminUserService, PasswordResetService passwordResetService) {
         this.adminUserService = adminUserService;
+        this.passwordResetService = passwordResetService;
     }
 
     @GetMapping
@@ -79,6 +82,12 @@ public class AdminUserController {
             @PathVariable int peopleId,
             @RequestBody AdminUserWriteRequest body) {
         adminUserService.updateUser(peopleId, body);
+    }
+
+    /** Сырой токен один раз. Ссылку собирает браузер из своего origin. */
+    @PostMapping("/{peopleId}/password-reset-link")
+    public Map<String, String> passwordResetLink(@PathVariable int peopleId) {
+        return Map.of("token", passwordResetService.issue(peopleId));
     }
 
     /**

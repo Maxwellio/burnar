@@ -42,6 +42,10 @@ public class UserEntity {
     @Column(name = "password")
     private String password;
 
+    /** true — после входа нужно сменить выданный пароль. null трактуется как обычный вход. */
+    @Column(name = "is_first_login")
+    private Boolean isFirstLogin;
+
     @Column(name = "created")
     private LocalDateTime created;
 
@@ -107,6 +111,14 @@ public class UserEntity {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Boolean getIsFirstLogin() {
+        return isFirstLogin;
+    }
+
+    public void setIsFirstLogin(Boolean isFirstLogin) {
+        this.isFirstLogin = isFirstLogin;
     }
 
     public LocalDateTime getCreated() {

@@ -17,6 +17,11 @@ public class SpaForwardController {
         return "forward:/index.html";
     }
 
+    @GetMapping("/reset-password")
+    public String resetPasswordSpa() {
+        return "forward:/index.html";
+    }
+
     @GetMapping({
             "/naryad",
             "/naryad/**",

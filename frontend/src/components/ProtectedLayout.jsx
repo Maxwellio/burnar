@@ -4,6 +4,7 @@ import AppBar from '@mui/material/AppBar'
 import Toolbar from '@mui/material/Toolbar'
 import Box from '@mui/material/Box'
 import { useAuth } from '../context/AuthContext.jsx'
+import { mustChangePasswordOnEntry } from '../auth/firstLogin.js'
 import Navigation from './Navigation.jsx'
 
 /**
@@ -37,6 +38,10 @@ export default function ProtectedLayout() {
 
   if (user === null) {
     return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  if (mustChangePasswordOnEntry(user)) {
+    return <Navigate to="/login" replace />
   }
 
   return (

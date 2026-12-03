@@ -1,5 +1,7 @@
 package burnar.admin.user.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * Карточка пользователя для правой формы админ-панели (GET /api/admin/users/{peopleId}).
  * Пароль не отдаём — на форме всегда пусто; смена только plaintext в POST/PUT.
@@ -13,6 +15,7 @@ public class AdminUserDetailDto {
     private String fiorodpad;
     private String oraName;
     private Integer active;
+    private Boolean firstLogin;
     private String dtEnter;
     private String dtOut;
     private String note;
@@ -71,6 +74,16 @@ public class AdminUserDetailDto {
 
     public void setActive(Integer active) {
         this.active = active;
+    }
+
+    @JsonProperty("isFirstLogin")
+    public Boolean getFirstLogin() {
+        return firstLogin;
+    }
+
+    @JsonProperty("isFirstLogin")
+    public void setFirstLogin(Boolean firstLogin) {
+        this.firstLogin = firstLogin;
     }
 
     public String getDtEnter() {
