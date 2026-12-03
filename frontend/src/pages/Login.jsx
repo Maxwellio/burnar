@@ -75,7 +75,7 @@ function Login() {
         >
           {/* 1. НАДПИСЬ ВХОД (НАД ВСЕМ КОНТЕНТОМ) */}
           <Typography variant="h5" component="h1" sx={{ textAlign: 'center', fontWeight: 'medium', mt: 0 }}>
-            Расчет наряда на производство буровых работ
+            Вход
           </Typography>
 
           {/* 2. СРЕДНЯЯ ЧАСТЬ (ИЗОБРАЖЕНИЕ И ФОРМА ДРУГ НАПРОТИВ ДРУГА) */}
@@ -130,7 +130,7 @@ function Login() {
                 margin="normal"
               />
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }} align="center">
-                Уважаемый пользователь! <br />Данное программное обеспечение <br /> и нормативные сборники по труду, <br />положенные в основу разработки,<br />являются собственностью ПАО "Сургутнефтегаз". <br />При работе с программным обеспечением необходимо соблюдать режим <br />коммерческой тайны.
+                Проверяйте вводимые данные!
               </Typography>
               {error && (
                 <Typography
@@ -158,7 +158,7 @@ function Login() {
             color="primary"
             fullWidth
             disabled={submitting}
-            sx={{ py: 1 }} // Немного увеличим высоту кнопки для солидности
+            sx={{ py: 1 }} // Немного увеличим высоту кнопки
           >
             {submitting ? 'Вход…' : 'Войти'}
           </Button>
